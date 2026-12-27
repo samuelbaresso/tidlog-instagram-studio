@@ -3,6 +3,8 @@ import json,sys,base64,subprocess,os,re,warnings; warnings.filterwarnings('ignor
 import numpy as np, soundfile as sf
 from multiprocessing import Process
 from skarmar import FOTON
+# Utan detta visar vissa spelare filmen med utbrända ljusa färger (jpeg har fullt omfång, video har begränsat)
+FARG=['-vf','scale=in_range=pc:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709,format=yuv420p','-color_range','tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709']
 FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','ansokan','ledigt','glomd','narvaro','franvaro','lon','lonekorning','slut','foto'}
 UTTAL=[(r'\btidlog\.se\b','tidlogg punkt se'),(r'\btidlog\b','tidlogg'),(r'\bVAB\b','vabb'),(r'\bAGI\b','a g i'),(r'\bOB\b','o b')]
 def kolla(sp):
@@ -56,7 +58,7 @@ def del_(sp,a,b,fil):
     from playwright.sync_api import sync_playwright; import skarmar
     with sync_playwright() as p:
         w=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); bi=skarmar.rita(w); bi['foton']=FOTODATA; g=w.new_page(); g.set_content(f'<style>{skarmar.typsnitt()}</style><body></body>'); g.add_script_tag(path='scen.min.js'); g.evaluate('([a,b])=>starta(a,b)',[sp,bi])
-        f=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-r',str(FPS),fil],stdin=subprocess.PIPE)
+        f=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r',str(FPS),'-i','-',*FARG,'-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-r',str(FPS),fil],stdin=subprocess.PIPE)
         for i in range(a,b): f.stdin.write(base64.b64decode(g.evaluate('t=>ruta(t)',i/FPS).split(',')[1]))
         f.stdin.close(); assert f.wait()==0
 if __name__=='__main__':
