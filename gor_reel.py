@@ -2,12 +2,13 @@
 import json,sys,base64,subprocess,os,re,warnings; warnings.filterwarnings('ignore')
 import numpy as np, soundfile as sf
 from multiprocessing import Process
-FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut'}
+from skarmar import FOTON
+FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut','foto'}
 UTTAL=[(r'\btidlog\.se\b','tidlogg punkt se'),(r'\btidlog\b','tidlogg'),(r'\bVAB\b','vabb'),(r'\bAGI\b','a g i'),(r'\bOB\b','o b')]
 def kolla(sp):
     q=sp.get('scener') or []; assert 3<=len(q)<=8,'3-8 scener krävs'; assert q[-1]['typ']=='slut','Sista scenen måste vara slut'
     for x in q:
-        assert x['typ'] in TYPER,'Okänd scen: '+str(x['typ']); assert 3<=len(x['tal'])<=170,'tal måste vara 3-170 tecken'; d=x['rubrik'].split('|'); assert len(d)<=2 and all(len(y.strip('*'))<=22 for y in d),'rubrik: högst 2 rader à 22 tecken'
+        assert x['typ'] in TYPER,'Okänd scen: '+str(x['typ']); assert x['typ']!='foto' or x.get('foto'),'Fotoscen saknar foto'; assert not x.get('foto') or str(x['foto']) in FOTON,'Okänt foto'; assert 3<=len(x['tal'])<=170,'tal måste vara 3-170 tecken'; d=x['rubrik'].split('|'); assert len(d)<=2 and all(len(y.strip('*'))<=22 for y in d),'rubrik: högst 2 rader à 22 tecken'
 def saga(x):
     """ElevenLabs. Nyckeln läses bara från miljövariabeln och skrivs aldrig ut."""
     import urllib.request,urllib.error,time
@@ -50,15 +51,16 @@ def ljud(sp,tal,T,fil):
     for a,s in tal: a=int(a*SR); s=s/abs(s).max()*.86; s=s[:n-a]; r[a:a+len(s)]+=s
     env=np.convolve((abs(r)>.02).astype(float)[::441],np.ones(28)/28,'same'); env=np.interp(t,np.arange(len(env))*441/SR,np.minimum(1,env*2.4)); m*=1-.58*env; m*=np.minimum(1,t/.25)*np.minimum(1,(T-t)/1.1)
     d=int(.011*SR); V=r+m; H=r+np.concatenate([np.zeros(d),m[:-d]])*.92; X=np.stack([V,H],1); X=np.tanh(X*1.1)*.92; sf.write(fil,X,SR)
+FOTODATA={}
 def del_(sp,a,b,fil):
     from playwright.sync_api import sync_playwright; import skarmar
     with sync_playwright() as p:
-        w=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); bi=skarmar.rita(w); g=w.new_page(); g.set_content(f'<style>{skarmar.typsnitt()}</style><body></body>'); g.add_script_tag(path='scen.min.js'); g.evaluate('([a,b])=>starta(a,b)',[sp,bi])
+        w=p.chromium.launch(args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']); bi=skarmar.rita(w); bi['foton']=FOTODATA; g=w.new_page(); g.set_content(f'<style>{skarmar.typsnitt()}</style><body></body>'); g.add_script_tag(path='scen.min.js'); g.evaluate('([a,b])=>starta(a,b)',[sp,bi])
         f=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','image2pipe','-c:v','mjpeg','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','18','-pix_fmt','yuv420p','-r',str(FPS),fil],stdin=subprocess.PIPE)
         for i in range(a,b): f.stdin.write(base64.b64decode(g.evaluate('t=>ruta(t)',i/FPS).split(',')[1]))
         f.stdin.close(); assert f.wait()==0
 if __name__=='__main__':
-    sp=json.load(open(sys.argv[1])); ut=sys.argv[2]; os.makedirs(os.path.dirname(ut) or '.',exist_ok=True); kolla(sp); tal,T=tala(sp); N=int(T*FPS); T=N/FPS; b=ut[:-4]; ljud(sp,tal,T,b+'.wav'); print('längd',round(T,1),'s',flush=True)
+    sp=json.load(open(sys.argv[1])); ut=sys.argv[2]; os.makedirs(os.path.dirname(ut) or '.',exist_ok=True); kolla(sp); import skarmar; FOTODATA.update(skarmar.foton(sp['scener'])); tal,T=tala(sp); N=int(T*FPS); T=N/FPS; b=ut[:-4]; ljud(sp,tal,T,b+'.wav'); print('längd',round(T,1),'s',flush=True)
     if len(sys.argv)>3: sys.exit()
     k=max(1,min(4,os.cpu_count() or 1)); g=[N*i//k for i in range(k+1)]; P=[Process(target=del_,args=(sp,g[i],g[i+1],f'{b}_{i}.mp4')) for i in range(k)]; [p.start() for p in P]; [p.join() for p in P]; assert all(p.exitcode==0 for p in P)
     open(b+'.txt','w').write(''.join(f"file '{os.path.basename(b)}_{i}.mp4'\n" for i in range(k)))
