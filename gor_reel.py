@@ -3,7 +3,6 @@ import json,sys,base64,subprocess,os,re,warnings; warnings.filterwarnings('ignor
 import numpy as np, soundfile as sf
 from multiprocessing import Process
 FPS=30; SR=44100; TYPER={'stampla','kvitto','schema','franvaro','lon','slut'}
-ROST=os.environ.get('ROST','rost/sv_SE-nst-medium.onnx')
 UTTAL=[(r'\btidlog\.se\b','tidlogg punkt se'),(r'\btidlog\b','tidlogg'),(r'\bVAB\b','vabb'),(r'\bAGI\b','a g i'),(r'\bOB\b','o b')]
 def kolla(sp):
     q=sp.get('scener') or []; assert 3<=len(q)<=8,'3-8 scener krävs'; assert q[-1]['typ']=='slut','Sista scenen måste vara slut'
@@ -21,13 +20,12 @@ def saga(x):
             if e.code not in(429,500,502,503) or i==2: sys.exit(f'ElevenLabs svarade {e.code}: '+e.read().decode(errors='replace')[:300])
             time.sleep(4*(i+1))
     p=subprocess.run(['ffmpeg','-v','error','-i','-','-f','f32le','-ac','1','-ar',str(SR),'-'],input=r,capture_output=True,check=True); return np.frombuffer(p.stdout,np.float32).astype(float),SR
-def piper():
-    try: from piper_tts import PiperVoice,SynthesisConfig
-    except ImportError: from piper import PiperVoice,SynthesisConfig
-    v=PiperVoice.load(ROST); return lambda x:(np.concatenate([c.audio_float_array for c in v.synthesize(re.sub(r'\[[^\]]*\]','',x),SynthesisConfig(length_scale=.94))]),v.config.sample_rate)
+def provton(x):
+    """Bara för teknisk provkörning: en svag ton i stället för tal."""
+    n=int(SR*max(1.5,len(re.sub(r'\[[^\]]*\]','',x))/16)); return np.sin(np.arange(n)*2*np.pi*220/SR)*.05,SR
 def tala(sp):
-    if os.environ.get('ELEVENLABS_API_KEY'): rost=saga
-    elif os.environ.get('PROVROST')=='1': rost=piper()
+    if os.environ.get('PROVROST')=='true': rost=provton
+    elif os.environ.get('ELEVENLABS_API_KEY'): rost=saga
     else: sys.exit('ELEVENLABS_API_KEY saknas. Ingen video görs med robotröst.')
     t=0; ut=[]
     for i,q in enumerate(sp['scener']):
