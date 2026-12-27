@@ -1,30 +1,30 @@
 {
- "namn": "stampla-en-gang",
+ "namn": "nar-personalen-stamplar",
  "scener": [
   {
    "typ": "stampla",
-   "rubrik": "Stämpla|*en gång*",
-   "tal": "[curious] Tänk om personalen bara behövde stämpla en gång..."
+   "rubrik": "Personalen|*stämplar in*",
+   "tal": "[curious] Vad händer egentligen när personalen stämplar in?"
   },
   {
    "typ": "kvitto",
-   "rubrik": "Resten|*följer med*",
-   "tal": "[excited] ...och resten följde med av sig självt!"
+   "rubrik": "Tiden sparas|*direkt*",
+   "tal": "[excited] Tiden sparas direkt. Ingen lapp, ingen lista att fylla i."
   },
   {
-   "typ": "schema",
-   "rubrik": "Rakt in i|*schemat*",
-   "tal": "Schemat, personalliggaren. [warmly] Allt på samma ställe."
+   "typ": "liggare",
+   "rubrik": "Personalliggaren|*fylls på*",
+   "tal": "[warmly] Den hamnar i personalliggaren, och du ser vem som är inne just nu."
   },
   {
    "typ": "franvaro",
-   "rubrik": "Frånvaro med|*ett klick*",
-   "tal": "Någon sjuk? Du godkänner med ett klick."
+   "rubrik": "Frånvaro|*på samma ställe*",
+   "tal": "[friendly] Någon sjuk? Anmälan kommer in i appen, och du godkänner."
   },
   {
-   "typ": "lon",
-   "rubrik": "Lönen|*räknas fram*",
-   "tal": "[delighted] Och lönen? Den räknas fram åt dig. Du bara godkänner!"
+   "typ": "lonekorning",
+   "rubrik": "Timmarna följer|*med till lönen*",
+   "tal": "[delighted] När det är dags för lön hämtas timmarna till lönekörningen. Du granskar och bekräftar."
   },
   {
    "typ": "slut",

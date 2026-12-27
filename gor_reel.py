@@ -3,7 +3,7 @@ import json,sys,base64,subprocess,os,re,warnings; warnings.filterwarnings('ignor
 import numpy as np, soundfile as sf
 from multiprocessing import Process
 from skarmar import FOTON
-FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut','foto'}
+FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','ansokan','ledigt','glomd','narvaro','franvaro','lon','lonekorning','slut','foto'}
 UTTAL=[(r'\btidlog\.se\b','tidlogg punkt se'),(r'\btidlog\b','tidlogg'),(r'\bVAB\b','vabb'),(r'\bAGI\b','a g i'),(r'\bOB\b','o b')]
 def kolla(sp):
     q=sp.get('scener') or []; assert 3<=len(q)<=8,'3-8 scener krävs'; assert q[-1]['typ'] in('slut','foto'),'Sista scenen måste vara slut eller foto'

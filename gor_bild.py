@@ -3,7 +3,7 @@
 import json,sys,os,base64
 from skarmar import FOTON
 LAYOUT={'3d','foto','fraga','delad','lista','narbild','fotoskarm'}; MED_FOTO={'foto','fraga','delad','lista','fotoskarm'}
-TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut'}
+TYPER={'stampla','kvitto','liggare','schema','dag','mitt','ansokan','ledigt','glomd','narvaro','franvaro','lon','lonekorning','slut'}
 def kolla(m):
     b=m.get('bilder') or []; assert m.get('format') in('inlagg','story'),'format måste vara inlagg eller story'
     assert 1<=len(b)<=(1 if m['format']=='story' else 6),'fel antal bilder'
