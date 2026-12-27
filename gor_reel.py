@@ -6,7 +6,7 @@ from skarmar import FOTON
 FPS=30; SR=44100; TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut','foto'}
 UTTAL=[(r'\btidlog\.se\b','tidlogg punkt se'),(r'\btidlog\b','tidlogg'),(r'\bVAB\b','vabb'),(r'\bAGI\b','a g i'),(r'\bOB\b','o b')]
 def kolla(sp):
-    q=sp.get('scener') or []; assert 3<=len(q)<=8,'3-8 scener krävs'; assert q[-1]['typ']=='slut','Sista scenen måste vara slut'
+    q=sp.get('scener') or []; assert 3<=len(q)<=8,'3-8 scener krävs'; assert q[-1]['typ'] in('slut','foto'),'Sista scenen måste vara slut eller foto'
     for x in q:
         assert x['typ'] in TYPER,'Okänd scen: '+str(x['typ']); assert x['typ']!='foto' or x.get('foto'),'Fotoscen saknar foto'; assert not x.get('foto') or str(x['foto']) in FOTON,'Okänt foto'; assert 3<=len(x['tal'])<=170,'tal måste vara 3-170 tecken'; d=x['rubrik'].split('|'); assert len(d)<=2 and all(len(y.strip('*'))<=22 for y in d),'rubrik: högst 2 rader à 22 tecken'
 def saga(x):
@@ -33,7 +33,7 @@ def tala(sp):
         x=q['tal']
         for a,b in UTTAL: x=re.sub(a,b,x,flags=re.I)
         s,sr=rost(x); z=np.where(abs(s)>.012)[0]; assert len(z),'Tyst ljud'; s=s[max(0,z[0]-int(.03*sr)):z[-1]+int(.08*sr)]
-        s=np.interp(np.arange(int(len(s)*SR/sr))*sr/SR,np.arange(len(s)),s); d=len(s)/SR; q['langd']=round(max(2.4,d+(.42 if i else .6)+(1.3 if q['typ']=='slut' else 0)),3); ut.append((t+(.45 if i==0 else .26),s)); q['start']=t; t+=q['langd']
+        s=np.interp(np.arange(int(len(s)*SR/sr))*sr/SR,np.arange(len(s)),s); d=len(s)/SR; q['langd']=round(max(2.4,d+(.42 if i else .6)+(1.3 if q is sp['scener'][-1] else 0)),3); ut.append((t+(.45 if i==0 else .26),s)); q['start']=t; t+=q['langd']
     return ut,t
 def ljud(sp,tal,T,fil):
     n=int(T*SR); t=np.arange(n)/SR; m=np.zeros(n); R=np.random.default_rng(4); f=lambda k:220*2**(k/12)
