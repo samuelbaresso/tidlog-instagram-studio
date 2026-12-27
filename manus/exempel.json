@@ -9,7 +9,7 @@
   {
    "typ": "kvitto",
    "rubrik": "Tiden sparas|*direkt*",
-   "tal": "[excited] Tiden sparas direkt. Ingen lapp, ingen lista att fylla i."
+   "tal": "[friendly] Tiden sparas direkt. Ingen lapp, ingen lista att fylla i."
   },
   {
    "typ": "liggare",
@@ -24,7 +24,7 @@
   {
    "typ": "lonekorning",
    "rubrik": "Timmarna följer|*med till lönen*",
-   "tal": "[delighted] När det är dags för lön hämtas timmarna till lönekörningen. Du granskar och bekräftar."
+   "tal": "[friendly] När det är dags för lön hämtas timmarna till lönekörningen. Du granskar och bekräftar."
   },
   {
    "typ": "slut",

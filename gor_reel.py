@@ -26,13 +26,17 @@ def saga(x):
 def provton(x):
     """Bara för teknisk provkörning: en svag ton i stället för tal."""
     n=int(SR*max(1.5,len(re.sub(r'\[[^\]]*\]','',x))/16)); return np.sin(np.arange(n)*2*np.pi*220/SR)*.05,SR
+LUGNA={'curious','warmly','friendly'}
+def ton(x):
+    """Tomas 2026-12-27: aldrig överdrivet glad eller tillgjord röst. Bara lugna anvisningar släpps igenom, allt annat blir vänligt."""
+    return re.sub(r'\[([^\]]*)\]',lambda m:m[0] if m[1].strip().lower() in LUGNA else '[friendly]',x).replace('!','.')
 def tala(sp):
     if os.environ.get('PROVROST')=='true': rost=provton
     elif os.environ.get('ELEVENLABS_API_KEY'): rost=saga
     else: sys.exit('ELEVENLABS_API_KEY saknas. Ingen video görs med robotröst.')
     t=0; ut=[]
     for i,q in enumerate(sp['scener']):
-        x=q['tal']
+        x=ton(q['tal'])
         for a,b in UTTAL: x=re.sub(a,b,x,flags=re.I)
         s,sr=rost(x); z=np.where(abs(s)>.012)[0]; assert len(z),'Tyst ljud'; s=s[max(0,z[0]-int(.03*sr)):z[-1]+int(.08*sr)]
         s=np.interp(np.arange(int(len(s)*SR/sr))*sr/SR,np.arange(len(s)),s); d=len(s)/SR; q['langd']=round(max(2.4,d+(.42 if i else .6)+(1.3 if q is sp['scener'][-1] else 0)),3); ut.append((t+(.45 if i==0 else .26),s)); q['start']=t; t+=q['langd']
