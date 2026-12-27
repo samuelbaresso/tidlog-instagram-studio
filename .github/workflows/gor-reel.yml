@@ -1,5 +1,5 @@
 name: Gör reel
-run-name: Reel ${{ inputs.id }}
+run-name: ${{ inputs.id }}
 on:
   workflow_dispatch:
     inputs:
@@ -29,13 +29,16 @@ jobs:
         run: |
           [[ "$ID" =~ ^[a-z0-9-]{3,60}$ ]] || { echo "Ogiltigt id"; exit 1; }
           printf '%s' "$MANUS" > manus.json
-          python gor_reel.py manus.json "ut/$ID.mp4"
-      - name: Lägg ut filen på GitHub Pages (behåller de 12 senaste)
+          if jq -e .bilder manus.json >/dev/null; then python gor_bild.py manus.json "ut/$ID"; else python gor_reel.py manus.json "ut/$ID.mp4"; fi
+      - name: Lägg ut på GitHub Pages (filer med datum i namnet sparas i 60 dagar)
         env: {ID: "${{ inputs.id }}"}
         run: |
           git fetch origin gh-pages:gh-pages 2>/dev/null && git worktree add sida gh-pages || { mkdir sida; }
-          mkdir -p publicera/media && cp sida/media/*.mp4 publicera/media/ 2>/dev/null || true
-          (cd publicera/media && ls -t | tail -n +12 | xargs -r rm --)
-          cp "ut/$ID.mp4" publicera/media/ && touch publicera/.nojekyll
+          mkdir -p publicera/media && cp sida/media/* publicera/media/ 2>/dev/null || true
+          GRANS=$(date -d '60 days ago' +%Y%m%d%H%M)
+          for f in publicera/media/*; do d=$(basename "$f" | grep -oE '[0-9]{12}' | head -1 || true); if [ -n "$d" ] && [ "$d" -lt "$GRANS" ]; then rm -- "$f"; fi; done
+          cp ut/"$ID"*.mp4 ut/"$ID"*.jpg publicera/media/ 2>/dev/null || true
+          ls publicera/media | grep -q "^$ID" || { echo "Inget att lägga ut"; exit 1; }
+          touch publicera/.nojekyll
           cd publicera && git init -q -b gh-pages && git add -A && git -c user.name=studio -c user.email=studio@users.noreply.github.com commit -qm "media"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
