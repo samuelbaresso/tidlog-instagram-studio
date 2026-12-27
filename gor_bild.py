@@ -1,7 +1,7 @@
 """Manus (json) -> färdiga bilder i samma 3D-stil som videorna.  python3 gor_bild.py manus.json ut/namn
 {"format":"inlagg|story","bilder":[{"typ":"stampla","ton":"mork|ljus|teal","rubrik":"Rad ett|*Rad två*","text":"kort text"}]}"""
 import json,sys,os,base64
-TYPER={'stampla','kvitto','schema','franvaro','lon','slut'}
+TYPER={'stampla','kvitto','liggare','schema','dag','mitt','narvaro','franvaro','lon','lonekorning','slut'}
 def kolla(m):
     b=m.get('bilder') or []; assert m.get('format') in('inlagg','story'),'format måste vara inlagg eller story'
     assert 1<=len(b)<=(1 if m['format']=='story' else 6),'fel antal bilder'
