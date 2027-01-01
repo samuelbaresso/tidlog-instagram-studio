@@ -1,0 +1,43 @@
+name: Gör TikTok-film
+run-name: ${{ inputs.id }}
+on:
+  workflow_dispatch:
+    inputs:
+      id: {description: "Filnamn, bara a-z, 0-9 och bindestreck", required: true}
+      bilder: {description: "Bildadresser, skilda med komma", required: true}
+permissions: {contents: write}
+jobs:
+  gor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Gör filmen
+        env: {ID: "${{ inputs.id }}", BILDER: "${{ inputs.bilder }}"}
+        run: |
+          [[ "$ID" =~ ^tiktok-[a-z0-9-]{3,60}$ ]] || { echo "Ogiltigt id"; exit 1; }
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+          pip install -q soundfile numpy pillow
+          mkdir -p in ut; i=0; IFS=',' read -ra U <<< "$BILDER"
+          for u in "${U[@]}"; do
+            u="${u// /}"; i=$((i+1)); f=$(printf 'in/%02d.jpg' $i)
+            [[ "$u" =~ ^https://samuelbaresso\.github\.io/[a-z-]+/media/[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$ ]] || { echo "Otillåten adress"; exit 1; }
+            # Finns en egen TikTok-version av bilden (namn-tt-1.jpg) används den
+            curl -sfL "$(sed -E 's/-([0-9]+)\.jpg$/-tt-\1.jpg/' <<< "$u")" -o "$f" || curl -sfL --retry 3 "$u" -o "$f"
+          done
+          python tiktokfilm.py "ut/$ID.mp4" in/*.jpg
+      - name: Lägg ut på GitHub Pages
+        env: {ID: "${{ inputs.id }}"}
+        run: |
+          git config user.name studio; git config user.email studio@users.noreply.github.com
+          for n in 1 2 3 4 5 6; do
+            git worktree remove --force sida 2>/dev/null || true
+            git fetch -q --depth 1 origin +gh-pages:refs/remotes/origin/gh-pages
+            git worktree add -q --detach sida origin/gh-pages
+            cp "ut/$ID.mp4" sida/media/ && git -C sida add -A && git -C sida commit -qm "TikTok-film"
+            git -C sida push -q origin HEAD:gh-pages && exit 0
+            sleep $((n*4))
+          done
+          exit 1
